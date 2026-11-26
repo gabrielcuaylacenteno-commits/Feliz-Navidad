@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SENATI - Carta Navideña Interactiva</title>
+
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuentes futuristas y limpias de Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Variables de color temáticas SENATI Neón */
+        :root {
+            --senati-blue: #0038a8;
+            --senati-electric: #0047cc;
+            --neon-cyan: #00f3ff;
+            --neon-blue: #0088ff;
+            --deep-space: #030816;
+            --navy-tech: #061539;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at 50% 35%, #091d47 0%, #05112e 52%, #030816 100%);
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Accesibilidad Web: Foco visible de alto contraste en toda la interfaz */
+        :focus-visible {
+            outline: 3px solid #ffd700 !important;
+            outline-offset: 3px !important;
+            box-shadow: 0 0 0 6px rgba(0, 243, 255, 0.45) !important;
+        }
+
+        /* Región de anuncios accesible para lectores de pantalla */
+        .sr-only-live {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Fondo de cuadrícula tecnológica y circuitos */
+        .tech-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, rgba(0, 243, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 243, 255, 0.055) 1px, transparent 1px);
+            background-size: 46px 46px;
+            mask-image: radial-gradient(ellipse at center, black 42%, transparent 88%);
+            -webkit-mask-image: radial-gradient(ellipse at center, black 42%, transparent 88%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Canvas de partículas y circuitos animados */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Animaciones del Robot SENATI */
+        @keyframes robotFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-18px) rotate(1.1deg); }
+        }
+
+        @keyframes shadowPulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(0.76); opacity: 0.35; }
+        }
+
+        @keyframes robotBlink {
+            0%, 92%, 96%, 100% { transform: scaleY(1); }
+            94%, 98% { transform: scaleY(0.08); }
+        }
+
+        @keyframes armHold {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-3deg); }
+        }
+
+        .robot-container {
+            animation: robotFloat 4.2s ease-in-out infinite;
+            filter: drop-shadow(0 18px 38px rgba(0, 175, 255, 0.28));
+        }
+
+        .robot-ground-glow {
+            width: 195px;
+            height: 28px;
+            background: radial-gradient(ellipse at center, rgba(0, 243, 255, 0.78) 0%, rgba(0, 110, 255, 0.25) 55%, transparent 78%);
+            border-radius: 50%;
+            animation: shadowPulse 4.2s ease-in-out infinite;
+            filter: blur(5px);
+        }
+
+        .robot-eyes-group {
+            transform-origin: center 114px;
+            animation: robotBlink 5.4s infinite;
+        }
+
+        .robot-card-arm {
+            transform-origin: 242px 190px;
+            animation: armHold 4.2s ease-in-out infinite;
+        }
+
+        /* Haz de luz holográfico proyectado hacia la carta */
+        .holo-beam {
+            background: linear-gradient(90deg, rgba(0, 243, 255, 0.34) 0%, rgba(0, 145, 255, 0.08) 65%, transparent 100%);
+            clip-path: polygon(0 46%, 100% 4%, 100% 96%, 0 54%);
+            filter: blur(7px);
+            animation: beamFlicker 3s infinite alternate;
+        }
+
+        @keyframes beamFlicker {
+            0% { opacity: 0.5; }
+            50% { opacity: 0.85; }
+            100% { opacity: 0.6; }
+        }
+
+        /* ==========================================
+           ESTILOS DEL SOBRE HOLOGRÁFICO Y MODALES
+           ========================================== */
+        .holo-envelope {
+            position: relative;
+            width: 100%;
+            max-width: 470px;
+            height: 305px;
+            background: linear-gradient(145deg, rgba(7, 25, 64, 0.92), rgba(3, 12, 34, 0.96));
+            border: 2px solid rgba(0, 243, 255, 0.72);
+            border-radius: 22px;
+            box-shadow:
+                0 0 28px rgba(0, 243, 255, 0.32),
+                inset 0 0 28px rgba(0, 160, 255, 0.22);
+            transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s ease;
+            overflow: hidden;
+        }
+
+        .holo-envelope:hover {
+            transform: translateY(-6px) scale(1.015);
+            box-shadow:
+                0 0 42px rgba(0, 243, 255, 0.58),
+                inset 0 0 32px rgba(0, 243, 255, 0.3);
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 155px;
+            background: linear-gradient(180deg, rgba(0, 185, 255, 0.28) 0%, rgba(6, 28, 76, 0.88) 100%);
+            clip-path: polygon(0 0, 100% 0, 50% 95%);
+            z-index: 15;
+            border-top: 2px solid #00f3ff;
+            pointer-events: none;
+        }
+
+        .envelope-pocket {
+            position: absolute;
+            inset: 0;
+            border-radius: 20px;
+            overflow: hidden;
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        .envelope-pocket-left {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, rgba(8, 34, 84, 0.9) 48%, rgba(0, 243, 255, 0.38) 50%, transparent 51%);
+        }
+
+        .envelope-pocket-right {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(245deg, rgba(5, 24, 62, 0.92) 48%, rgba(0, 243, 255, 0.38) 50%, transparent 51%);
+        }
+
+        .envelope-pocket-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 170px;
+            background: linear-gradient(0deg, rgba(4, 20, 54, 0.95) 65%, rgba(10, 44, 106, 0.88) 100%);
+            clip-path: polygon(0 100%, 50% 12%, 100% 100%);
+            border-bottom: 2px solid rgba(0, 243, 255, 0.75);
+        }
+
+        .envelope-front-ui {
+            position: relative;
+            z-index: 25;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px 24px;
+        }
+
+        .open-btn {
+            border: 1.5px solid #51f2ff;
+            background: linear-gradient(120deg, #0878d8, #08c5d8);
+            color: #00152d;
+            padding: 13px 26px;
+            border-radius: 999px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.85rem;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            box-shadow: 0 0 25px #00dfff55;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .open-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 35px #00dfff99;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: none;
+            place-items: center;
+            padding: 20px;
+            background: #010617c9;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .modal.show {
+            display: grid;
+        }
+
+        .letter {
+            width: min(560px, 100%);
+            padding: 36px 32px 30px;
+            border: 1px solid #52eaff;
+            border-radius: 24px;
+            background: linear-gradient(145deg, #0c2c69, #06132f);
+            color: white;
+            box-shadow: 0 0 55px #00dfff55;
+            position: relative;
+            overflow: hidden;
+            animation: letterPop 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+        }
+
+        @keyframes letterPop {
+            from { opacity: 0; transform: scale(0.88) translateY(18px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .letter h2 {
+            color: #29eaff;
+        }
+
+        .close {
+            position: absolute;
+            right: 16px;
+            top: 14px;
+            background: transparent;
+            color: white;
+            border: none;
+            font-size: 1.65rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 8px;
+            transition: color 0.2s, transform 0.2s;
+        }
+
+        .close:hover {
+            color: #29eaff;
+            transform: scale(1.15);
+        }
+
+        /* Efecto de nieve y destellos flotantes */
+        .snow {
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .flake {
+            position: absolute;
+            top: -15px;
+            color: white;
+            text-shadow: 0 0 8px #9ceaff;
+            animation: fall linear infinite;
+            opacity: 0.85;
+        }
+
+        @keyframes fall {
+            to { transform: translate3d(var(--drift), 110vh, 0) rotate(360deg); }
+        }
+
+        /* Escaneo holográfico sutil */
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.85), transparent);
+            opacity: 0.45;
+            animation: scanMove 3.6s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scanMove {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Botón Neón Brillante */
+        .neon-btn {
+            background: linear-gradient(90deg, rgba(0, 71, 204, 0.65), rgba(0, 243, 255, 0.35));
+            border: 1.5px solid #00f3ff;
+            box-shadow: 0 0 16px rgba(0, 243, 255, 0.45), inset 0 0 12px rgba(0, 243, 255, 0.25);
+            transition: all 0.25s ease;
+        }
+
+        .neon-btn:hover {
+            background: linear-gradient(90deg, rgba(0, 110, 255, 0.85), rgba(0, 243, 255, 0.6));
+            box-shadow: 0 0 28px rgba(0, 243, 255, 0.88), inset 0 0 15px rgba(255, 255, 255, 0.45);
+            transform: translateY(-1px) scale(1.03);
+        }
+
+        .neon-btn:active {
+            transform: scale(0.97);
+        }
+
+        .neon-text-glow {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.88), 0 0 24px rgba(0, 136, 255, 0.65);
+        }
+    </style>
+</head>
+<body class="relative selection:bg-cyan-400 selection:text-slate-950">
+
+    <!-- Región ARIA Live para lectores de pantalla -->
+    <div id="sr-announcer" class="sr-only-live" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Contenedor de nieve digital y partículas flotantes -->
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <!-- Fondo de cuadrícula y partículas -->
+    <div class="tech-grid" aria-hidden="true"></div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <!-- Barra Superior Institucional -->
+    <header class="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-5 pb-2 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <!-- Logo Oficial Hexagonal SENATI SVG -->
+            <div class="w-12 h-12 rounded-xl bg-[#041230]/90 border border-cyan-400/60 flex items-center justify-center shadow-[0_0_18px_rgba(0,243,255,0.4)]">
+                <svg viewBox="0 0 100 100" class="w-9 h-9" aria-hidden="true">
+                    <path d="M 33,12 L 67,12 L 88,47 L 64,47 L 57,34 L 38,34 L 30,47 L 78,47 L 89,65 L 67,88 L 33,88 L 12,53 L 36,53 L 43,66 L 62,66 L 70,53 L 22,53 L 11,35 Z" fill="#0038ff"/>
+                    <path d="M 33,12 L 67,12 L 88,47 L 64,47 L 57,34 L 38,34 L 30,47 L 78,47 L 89,65 L 67,88 L 33,88 L 12,53 L 36,53 L 43,66 L 62,66 L 70,53 L 22,53 L 11,35 Z" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div>
+                <span class="font-orbitron font-black text-xl sm:text-2xl tracking-wider text-white neon-text-glow block">SENATI</span>
+                <p class="text-[11px] uppercase tracking-[0.2em] text-cyan-300/95 font-semibold">Navidad Tecnológica</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Escenario Principal: Robot Flotante + Sobre Holográfico Único (Sin Redundancias) -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
+
+        <!-- COLUMNA IZQUIERDA: ROBOT MASCOTA SENATI FLOTANDO -->
+        <section aria-label="Mascota tecnológica SENATI" class="relative flex flex-col items-center justify-center w-full max-w-[350px] sm:max-w-[390px]">
+            <div class="hidden lg:block holo-beam absolute right-[-75px] top-[160px] w-[145px] h-[185px] pointer-events-none z-0" aria-hidden="true"></div>
+
+            <div class="robot-container relative z-10 w-full flex justify-center">
+                <svg id="senati-robot-svg" viewBox="0 0 340 385" class="w-[275px] sm:w-[335px] h-auto overflow-visible" role="img" aria-label="Robot mascota de SENATI flotando">
+                    <defs>
+                        <radialGradient id="robotBodyGrad" cx="36%" cy="26%" r="72%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="52%" stop-color="#eef6ff"/>
+                            <stop offset="85%" stop-color="#a8ccf7"/>
+                            <stop offset="100%" stop-color="#5b8ad4"/>
+                        </radialGradient>
+
+                        <linearGradient id="senatiElectricGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#0038ff"/>
+                            <stop offset="55%" stop-color="#0018a8"/>
+                            <stop offset="100%" stop-color="#001070"/>
+                        </linearGradient>
+
+                        <linearGradient id="visorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#020612"/>
+                            <stop offset="100%" stop-color="#071936"/>
+                        </linearGradient>
+
+                        <filter id="cyanNeonGlow" x="-40%" y="-40%" width="180%" height="180%">
+                            <feGaussianBlur stdDeviation="4" result="blur"/>
+                            <feMerge>
+                                <feMergeNode in="blur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+
+                        <g id="senati-official-emblem">
+                            <path d="M -20,-38 L 20,-38 L 42,0 L 18,0 L 9,-16 L -12,-16 L -22,0 L 28,0 L 40,18 L -28,18 L -42,-4 Z"
+                                  fill="#0018a8" stroke="#0028cc" stroke-width="1" stroke-linejoin="round"/>
+                            <path d="M 20,38 L -20,38 L -42,0 L -18,0 L -9,16 L 12,16 L 22,0 L -28,0 L -40,-18 L 28,-18 L 42,4 Z"
+                                  fill="#0018a8" stroke="#0028cc" stroke-width="1" stroke-linejoin="round"/>
+                        </g>
+
+                        <g id="senati-official-emblem-white">
+                            <path d="M -20,-38 L 20,-38 L 42,0 L 18,0 L 9,-16 L -12,-16 L -22,0 L 28,0 L 40,18 L -28,18 L -42,-4 Z"
+                                  fill="#ffffff"/>
+                            <path d="M 20,38 L -20,38 L -42,0 L -18,0 L -9,16 L 12,16 L 22,0 L -28,0 L -40,-18 L 28,-18 L 42,4 Z"
+                                  fill="#ffffff"/>
+                        </g>
+                    </defs>
+
+                    <ellipse cx="165" cy="185" rx="118" ry="148" fill="rgba(0, 243, 255, 0.08)"/>
+
+                    <g id="robot-right-side-arm">
+                        <ellipse cx="76" cy="188" rx="19" ry="26" fill="url(#senatiElectricGrad)" stroke="#00f3ff" stroke-width="1.2"/>
+                        <rect x="59" y="205" width="16" height="14" rx="6" fill="#18243b"/>
+                        <path d="M54,215 C44,234 43,258 52,273 L73,270 C77,252 77,231 73,215 Z" fill="url(#robotBodyGrad)" stroke="#c7e2ff" stroke-width="1.5"/>
+                        <path d="M51,271 C46,284 53,298 66,298 C75,298 80,285 74,271 Z" fill="url(#senatiElectricGrad)" stroke="#00f3ff" stroke-width="1.2"/>
+                    </g>
+
+                    <g id="robot-torso">
+                        <path d="M165,42 C228,42 258,95 254,176 C250,258 213,334 165,334 C117,334 80,258 76,176 C72,95 102,42 165,42 Z"
+                              fill="url(#robotBodyGrad)" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M165,334 C213,334 250,258 254,176 C244,248 206,315 165,315 C124,315 86,248 76,176 C80,258 117,334 165,334 Z"
+                              fill="rgba(25, 65, 140, 0.16)"/>
+                        <path d="M82,158 Q165,176 248,158" fill="none" stroke="#8bb8f5" stroke-width="2" opacity="0.65"/>
+                        <use href="#senati-official-emblem" transform="translate(165, 224) scale(1.08)"/>
+                        <ellipse cx="165" cy="322" rx="18" ry="4" fill="#00f3ff" filter="url(#cyanNeonGlow)" opacity="0.85"/>
+                    </g>
+
+                    <g id="robot-head-visor">
+                        <rect x="101" y="75" width="128" height="72" rx="36" fill="url(#visorGrad)" stroke="#00f3ff" stroke-width="2"/>
+                        <path d="M122,84 Q165,78 208,84" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="3" stroke-linecap="round"/>
+
+                        <g id="robot-eyes" class="robot-eyes-group" filter="url(#cyanNeonGlow)">
+                            <rect x="128" y="95" width="21" height="33" rx="10.5" fill="#00f3ff"/>
+                            <ellipse cx="134" cy="103" rx="3" ry="4.5" fill="#ffffff" opacity="0.85"/>
+
+                            <rect x="181" y="95" width="21" height="33" rx="10.5" fill="#00f3ff"/>
+                            <ellipse cx="187" cy="103" rx="3" ry="4.5" fill="#ffffff" opacity="0.85"/>
+                        </g>
+                    </g>
+
+                    <g class="robot-card-arm">
+                        <ellipse cx="252" cy="188" rx="19" ry="26" fill="url(#senatiElectricGrad)" stroke="#00f3ff" stroke-width="1.2"/>
+                        <path d="M256,204 C278,220 286,242 275,260 L252,253 C256,236 250,220 244,208 Z" fill="url(#robotBodyGrad)" stroke="#c7e2ff" stroke-width="1.5"/>
+
+                        <g transform="translate(212, 226) rotate(-7)">
+                            <rect x="0" y="0" width="58" height="38" rx="4" fill="#031642" stroke="#00f3ff" stroke-width="1.5" filter="url(#cyanNeonGlow)"/>
+                            <use href="#senati-official-emblem-white" transform="translate(29, 19) scale(0.34)"/>
+                        </g>
+
+                        <path d="M254,250 C267,245 282,254 278,269 C275,281 258,282 248,271 Z" fill="url(#senatiElectricGrad)" stroke="#00f3ff" stroke-width="1.2"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="robot-ground-glow mt-1" aria-hidden="true"></div>
+        </section>
+
+        <!-- COLUMNA DERECHA: CARTA NAVIDEÑA HOLOGRÁFICA -->
+        <section aria-label="Carta navideña interactiva" class="w-full max-w-[490px] flex flex-col items-center gap-4">
+
+            <div class="w-full flex justify-center">
+                <div id="holo-envelope" class="holo-envelope">
+                    <div class="scanline" aria-hidden="true"></div>
+                    <div class="envelope-flap" aria-hidden="true"></div>
+
+                    <div class="envelope-pocket" aria-hidden="true">
+                        <div class="envelope-pocket-left"></div>
+                        <div class="envelope-pocket-right"></div>
+                        <div class="envelope-pocket-bottom"></div>
+                    </div>
+
+                    <div class="envelope-front-ui">
+                        <div class="flex items-center gap-2 bg-[#041538]/90 px-4 py-1.5 rounded-full border border-cyan-400/65 shadow-[0_0_14px_rgba(0,243,255,0.38)]">
+                            <span id="envelope-recipient-badge" class="font-orbitron font-bold text-[11px] tracking-widest text-cyan-200">
+                                SENATI
+                            </span>
+                        </div>
+
+                        <div class="text-center my-auto px-2">
+                            <h1 class="font-orbitron font-black text-2xl sm:text-4xl tracking-wider text-white neon-text-glow leading-tight">
+                                CARTA<br>NAVIDEÑA
+                            </h1>
+                        </div>
+
+                        <button class="open-btn" id="openLetter" type="button" aria-label="Abrir carta navideña">
+                            ABRIR CARTA ↗
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+         MODAL: CARTA NAVIDEÑA DESPLEGABLE
+         ========================================================================= -->
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-letter-title">
+        <div class="letter">
+            <div class="scanline" aria-hidden="true"></div>
+            <button class="close" id="closeLetter" type="button" aria-label="Cerrar carta navideña">×</button>
+
+            <div class="flex items-center gap-2.5 border-b border-cyan-400/35 pb-3 mb-4">
+                <svg viewBox="-50 -50 100 100" class="w-7 h-7 shrink-0" aria-hidden="true">
+                    <use href="#senati-official-emblem-white" transform="scale(1.08)"/>
+                </svg>
+                <div>
+                    <span class="font-orbitron font-bold text-xs sm:text-sm tracking-widest text-cyan-300 block">SENATI NAVIDAD</span>
+                    <span class="text-xs text-cyan-100/85">Para: <strong id="card-recipient-text" class="text-white">Comunidad SENATI</strong></span>
+                </div>
+            </div>
+
+            <h2 id="modal-letter-title" class="font-orbitron font-extrabold text-xl sm:text-2xl mb-3 neon-text-glow">
+                ¡Felices Fiestas!
+            </h2>
+
+            <p id="card-main-message" class="text-sm sm:text-base text-cyan-50/95 leading-relaxed mb-5">
+                Que esta Navidad ilumine cada hogar con alegría, unión y nuevos sueños. Les enviamos nuestros mejores deseos en esta temporada festiva y un próspero Año Nuevo lleno de innovación y éxitos.
+            </p>
+
+            <div class="bg-[#041333]/90 border border-cyan-500/35 rounded-xl px-4 py-2.5 text-center">
+                <p id="card-signature-text" class="text-xs font-medium text-cyan-200 leading-snug">
+                    ✨ Con aprecio, Ingeniería de Software &bull; SENATI
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botón flotante para controlar la melodía navideña -->
+    <button id="music-floating-btn" type="button" aria-label="Activar o pausar melodía navideña"
+        class="fixed bottom-16 right-4 sm:bottom-14 sm:right-6 z-[990] group flex items-center gap-2.5 px-3.5 py-2.5 rounded-full bg-[#041436]/90 hover:bg-[#072156] border border-cyan-400/75 text-cyan-200 hover:text-white shadow-[0_0_20px_rgba(0,243,255,0.45)] backdrop-blur-md transition-all duration-300 cursor-pointer">
+        <span id="music-pulse-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400/40 transition-all" aria-hidden="true"></span>
+        <svg class="w-5 h-5 text-cyan-300 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+        </svg>
+        <span id="music-status-label" class="font-orbitron text-[11px] font-semibold tracking-wider">Música: OFF</span>
+    </button>
+
+    <!-- Pie de página institucional solicitado -->
+    <footer class="fixed bottom-3 left-3 sm:bottom-4 sm:left-6 z-[989] max-w-[58vw] rounded-xl border border-cyan-400/40 bg-[#030816]/85 px-3 py-2 shadow-[0_0_18px_rgba(0,243,255,0.16)] backdrop-blur-md">
+        <p class="font-orbitron text-[8px] leading-relaxed sm:text-[10px] font-bold tracking-wide text-white neon-text-glow">
+            Hecho por los estudiantes<br>Ingeniería de Software
+        </p>
+    </footer>
+
+    <script>
+        /**
+         * =========================================================================
+         * 0. ANUNCIADOR ACCESIBLE PARA LECTORES DE PANTALLA (ARIA-LIVE)
+         * =========================================================================
+         */
+        const srAnnouncer = document.getElementById('sr-announcer');
+        function announceToScreenReader(message) {
+            if (!srAnnouncer) return;
+            srAnnouncer.textContent = '';
+            setTimeout(() => {
+                srAnnouncer.textContent = message;
+            }, 40);
+        }
+
+        /**
+         * =========================================================================
+         * 1. GENERADOR ABUNDANTE DE NIEVE DIGITAL (#snow)
+         * =========================================================================
+         */
+        const snow = document.getElementById("snow");
+        const snowSymbols = ["❄", "❅", "❆", "✦", "•"];
+        for (let i = 0; i < 220; i++) {
+            const flake = document.createElement("span");
+            flake.className = "flake";
+            flake.textContent = snowSymbols[Math.floor(Math.random() * snowSymbols.length)];
+            flake.style.left = Math.random() * 100 + "%";
+            flake.style.fontSize = (6 + Math.random() * 18) + "px";
+            flake.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
+            flake.style.animationDuration = (5 + Math.random() * 14) + "s";
+            flake.style.animationDelay = (-Math.random() * 20) + "s";
+            flake.style.setProperty("--drift", (Math.random() * 180 - 90) + "px");
+            snow.appendChild(flake);
+        }
+
+        /**
+         * =========================================================================
+         * 2. MELODÍA NAVIDEÑA INSTRUMENTAL EN BUCLE (WEB AUDIO API)
+         * =========================================================================
+         */
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let userMutedMusic = false;
+        let melodyTimer = null;
+        let melodyStep = 0;
+
+        const silentNightSequence = [
+            [392.00, 520], [440.00, 220], [392.00, 340], [329.63, 950],
+            [392.00, 520], [440.00, 220], [392.00, 340], [329.63, 950],
+            [587.33, 680], [587.33, 340], [493.88, 950],
+            [523.25, 680], [523.25, 340], [392.00, 950],
+            [440.00, 680], [440.00, 340], [523.25, 520], [493.88, 220], [440.00, 340],
+            [392.00, 520], [440.00, 220], [392.00, 340], [329.63, 950],
+            [587.33, 680], [587.33, 340], [698.46, 520], [587.33, 220], [493.88, 340],
+            [523.25, 950], [659.25, 950],
+            [523.25, 520], [392.00, 220], [329.63, 340], [392.00, 520], [349.23, 220], [293.66, 340],
+            [261.63, 1350], [0, 500]
+        ];
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playMusicBoxNote(freq, durationMs) {
+            if (!audioCtx || !isMusicPlaying || freq <= 0) return;
+            try {
+                const now = audioCtx.currentTime;
+                const durSec = durationMs / 1000;
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(freq, now);
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                const subGain = audioCtx.createGain();
+                subGain.gain.setValueAtTime(0.018, now);
+
+                osc1.connect(gain);
+                osc2.connect(subGain);
+                subGain.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(0.07, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec + 0.35);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + durSec + 0.38);
+                osc2.stop(now + durSec + 0.38);
+            } catch (e) {}
+        }
+
+        function scheduleNextNote() {
+            if (!isMusicPlaying) return;
+            const [freq, duration] = silentNightSequence[melodyStep];
+            playMusicBoxNote(freq, duration);
+            melodyStep = (melodyStep + 1) % silentNightSequence.length;
+            melodyTimer = setTimeout(scheduleNextNote, duration);
+        }
+
+        const musicFloatingBtn = document.getElementById('music-floating-btn');
+        const musicStatusLabel = document.getElementById('music-status-label');
+        const musicPulseDot = document.getElementById('music-pulse-dot');
+
+        function updateMusicUI() {
+            if (isMusicPlaying) {
+                musicStatusLabel.textContent = 'Música: ON';
+                musicPulseDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#00f3ff] animate-ping';
+                musicFloatingBtn.setAttribute('aria-pressed', 'true');
+            } else {
+                musicStatusLabel.textContent = 'Música: OFF';
+                musicPulseDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400/35';
+                musicFloatingBtn.setAttribute('aria-pressed', 'false');
+            }
+        }
+
+        function startChristmasMusic() {
+            if (isMusicPlaying) return;
+            initAudio();
+            if (!audioCtx) return;
+            isMusicPlaying = true;
+            updateMusicUI();
+            scheduleNextNote();
+        }
+
+        function stopChristmasMusic() {
+            isMusicPlaying = false;
+            if (melodyTimer) {
+                clearTimeout(melodyTimer);
+                melodyTimer = null;
+            }
+            updateMusicUI();
+        }
+
+        musicFloatingBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isMusicPlaying) {
+                userMutedMusic = true;
+                stopChristmasMusic();
+            } else {
+                userMutedMusic = false;
+                startChristmasMusic();
+            }
+        });
+
+        function playHoloSound(type = 'open') {
+            if (userMutedMusic) return;
+            try {
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'open') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    osc.frequency.setValueAtTime(1046.50, now + 0.24);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+                    osc.start(now);
+                    osc.stop(now + 0.56);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(260, now + 0.28);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.31);
+                }
+            } catch (e) {}
+        }
+
+        /**
+         * =========================================================================
+         * 3. INTERACCIÓN DEL MODAL DE LA CARTA NAVIDEÑA
+         * =========================================================================
+         */
+        const modal = document.getElementById("modal");
+        let lastFocusedElement = null;
+
+        function openChristmasModal() {
+            lastFocusedElement = document.activeElement;
+            modal.classList.add("show");
+            if (!isMusicPlaying && !userMutedMusic) {
+                startChristmasMusic();
+            }
+            playHoloSound('open');
+            spawnCelebrationParticles();
+            document.getElementById("closeLetter").focus();
+            announceToScreenReader("Carta navideña abierta.");
+        }
+
+        function closeChristmasModal() {
+            if (modal.classList.contains("show")) {
+                modal.classList.remove("show");
+                playHoloSound('close');
+                if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+                    lastFocusedElement.focus();
+                }
+            }
+        }
+
+        document.getElementById("openLetter").addEventListener("click", openChristmasModal);
+        document.getElementById("closeLetter").addEventListener("click", closeChristmasModal);
+
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeChristmasModal();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeChristmasModal();
+            }
+        });
+
+        /**
+         * =========================================================================
+         * 4. SEGUIMIENTO SUTIL DEL CURSOR POR LOS OJOS DEL ROBOT SENATI
+         * =========================================================================
+         */
+        const robotEyes = document.getElementById('robot-eyes');
+        document.addEventListener('mousemove', (e) => {
+            if (!robotEyes) return;
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            const deltaX = Math.max(-6, Math.min(6, (e.clientX - centerX) / 80));
+            const deltaY = Math.max(-4, Math.min(4, (e.clientY - centerY) / 80));
+            robotEyes.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+        });
+
+        /**
+         * =========================================================================
+         * 5. SISTEMA DE DESTELLOS Y PARTÍCULAS HOLOGRÁFICAS EN CANVAS DE FONDO
+         * =========================================================================
+         */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let bgParticles = [];
+        let burstParticles = [];
+
+        function resizeBgCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeBgCanvas);
+        resizeBgCanvas();
+
+        function initAmbientParticles() {
+            bgParticles = [];
+            const count = Math.min(90, Math.floor((bgCanvas.width * bgCanvas.height) / 14000));
+            for (let i = 0; i < count; i++) {
+                bgParticles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    radius: Math.random() * 2.4 + 0.8,
+                    speedY: Math.random() * 0.65 + 0.2,
+                    speedX: (Math.random() - 0.5) * 0.35,
+                    alpha: Math.random() * 0.6 + 0.25
+                });
+            }
+        }
+        initAmbientParticles();
+
+        function spawnCelebrationParticles() {
+            const originX = window.innerWidth * 0.5;
+            const originY = window.innerHeight * 0.48;
+
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 6 + 1.5;
+                burstParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    size: Math.random() * 3.6 + 1.5,
+                    life: 1,
+                    decay: Math.random() * 0.018 + 0.01,
+                    color: Math.random() > 0.35 ? '#00f3ff' : '#ffffff'
+                });
+            }
+        }
+
+        function animateBgParticles() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            for (let p of bgParticles) {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                if (p.y > bgCanvas.height + 10) { p.y = -10; p.x = Math.random() * bgCanvas.width; }
+                if (p.x > bgCanvas.width) p.x = 0;
+                if (p.x < 0) p.x = bgCanvas.width;
+
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                bgCtx.fillStyle = `rgba(0, 243, 255, ${p.alpha})`;
+                bgCtx.shadowBlur = 8;
+                bgCtx.shadowColor = '#00f3ff';
+                bgCtx.fill();
+                bgCtx.shadowBlur = 0;
+            }
+
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const bp = burstParticles[i];
+                bp.x += bp.vx;
+                bp.y += bp.vy;
+                bp.vy += 0.06;
+                bp.life -= bp.decay;
+                if (bp.life <= 0) {
+                    burstParticles.splice(i, 1);
+                    continue;
+                }
+                bgCtx.save();
+                bgCtx.globalAlpha = bp.life;
+                bgCtx.fillStyle = bp.color;
+                bgCtx.shadowBlur = 12;
+                bgCtx.shadowColor = '#00f3ff';
+                bgCtx.beginPath();
+                bgCtx.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2);
+                bgCtx.fill();
+                bgCtx.restore();
+            }
+            requestAnimationFrame(animateBgParticles);
+        }
+        animateBgParticles();
+    </script>
+</body>
+</html>
